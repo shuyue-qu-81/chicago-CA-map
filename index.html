@@ -10,6 +10,9 @@
         L_DISABLE_3D = false;
     </script>
 
+    <!-- Preload local full-precision GeoJSON for instant rendering -->
+    <link rel="preload" href="./chicago_ca.geojson" as="fetch" crossorigin />
+
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.3/dist/leaflet.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-minimap/3.6.1/Control.MiniMap.css" />
 
@@ -32,7 +35,6 @@
         .leaflet-container {
             font-size: 1rem;
         }
-        /* Subtle grayscale filter for the optional OSM Light basemap */
         .osm-grayscale {
             filter: grayscale(100%) brightness(1.06) contrast(0.9);
         }
@@ -98,6 +100,7 @@
             font-weight: 600;
         }
         #loading-status {
+            display: none;
             position: fixed;
             bottom: 20px;
             left: 50%;
@@ -521,14 +524,8 @@
         Object.keys(CA_METRICS).forEach(function(key) {
             CA_LOOKUP[normalizeName(key)] = Object.assign({ community: key }, CA_METRICS[key]);
         });
-
-        function getColorForArea(area) {
-            if (area <= 3.93363923111943) return "#440154";
-            if (area <= 6.623966103565144) return "#3b528b";
-            if (area <= 10.23036267485906) return "#21918c";
-            if (area <= 18.49831992531083) return "#5ec962";
-            return "#fde725";
-        }
+        CA_LOOKUP["THELOOP"] = CA_LOOKUP["LOOP"];
+        CA_LOOKUP["MTGREENWOOD"] = CA_LOOKUP["MOUNTGREENWOOD"];
 
         // 2. Initialize main map
         var map = L.map("map", {
@@ -582,7 +579,6 @@
             }
         );
 
-        // Default basemap: Esri Light Gray (matches original clean light style without requiring API keys)
         esriLightGray.addTo(map);
 
         // 4. GeoJSON overlay layer
@@ -646,16 +642,24 @@
 
         geoJsonLayer.addTo(map);
 
-        // Fetch official Chicago Community Areas GeoJSON from Chicago Data Portal
+        // Load full-precision GeoJSON from local GitHub Pages CDN first, with remote fallback
         var statusEl = document.getElementById("loading-status");
+        var loadingTimer = setTimeout(function() {
+            statusEl.style.display = "block";
+        }, 350);
+
         var dataUrls = [
+            "./chicago_ca.geojson",
+            "./igwz-8jzy.geojson",
             "https://data.cityofchicago.org/resource/igwz-8jzy.geojson",
             "https://data.cityofchicago.org/api/geospatial/cauq-8yn6?method=export&type=GeoJSON"
         ];
 
         function loadGeoJson(urls, index) {
             if (index >= urls.length) {
-                statusEl.textContent = "Failed to load boundary data from Chicago Data Portal. Please check your network connection.";
+                clearTimeout(loadingTimer);
+                statusEl.style.display = "block";
+                statusEl.textContent = "Failed to load boundary data. Please ensure chicago_ca.geojson is uploaded.";
                 return;
             }
             fetch(urls[index])
@@ -664,6 +668,7 @@
                     return resp.json();
                 })
                 .then(function(data) {
+                    clearTimeout(loadingTimer);
                     geoJsonLayer.addData(data);
                     statusEl.style.display = "none";
                 })
