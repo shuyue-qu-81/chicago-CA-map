@@ -13,7 +13,7 @@ Area values were calculated by projecting the original shapefile onto UTM Zone 1
 
 Click the image below to open the interactive map.
 
-![Chicago Community Areas Map](map_preview.png)
+[![Chicago Community Areas Map](map_preview.png)](https://shuyue-qu-81.github.io/chicago-CA-map/)
 
 🔗 https://shuyue-qu-81.github.io/chicago-CA-map/
 
